@@ -1,127 +1,109 @@
 # YpsiMath
 
-**YpsiMath** er en prototype på en AI-støttet læringsplattform for matematikk i norsk videregående skole.
+YpsiMath er en AI-støttet læringsplattform for matematikk i norsk videregående skole.
 
-Repoet er publisert som et **teknisk case** som dokumenterer helhetlig leveranseevne: produktforståelse, programvareutvikling, AI-integrasjon, sikkerhet, test og drift.
+Repoet er bygget som et teknisk case for å vise end-to-end leveranse: produkt, arkitektur, AI-integrasjon, sikkerhet, test og drift.
 
-## TL;DR for recruiter
+## Kort overblikk
 
-- Leverer en **fullstack AI-applikasjon** fra idé til driftbar løsning
-- Bygger med **sikkerhets- og kontrollprinsipper** (RBAC, RLS, validering, sporbarhet)
-- Viser **produksjonsdisiplin** med test, observability og dokumentasjon
-- Demonstrerer **praktisk KI-utvikling** i et domene med høye krav til kvalitet
+- Fullstack: Next.js App Router + Supabase + AI-lag
+- Rollemodell: elev, lærer og admin med separat flyt
+- Datakontroll: RBAC + RLS + validering med Zod
+- AI-bruk: chat, retrieval, oppgaveanalyse, innholds- og prøveflyt
+- Drift: CI, observability, sikkerhets- og personvernsjekklister
+- Prosjektstatus: taskplanen i `STATUS.md` er markert ferdig (TASK-001 til TASK-078)
 
----
-
-## Formål
-
-YpsiMath er bygget for å adressere tre konkrete behov i matematikkundervisning:
-
-- mer **tilpasset læring** for elever med ulike nivå og tempo
-- lavere **operativ belastning** for lærer
-- bedre **sporbarhet og kvalitet** i digital læringsflyt
-
----
-
-## Funksjonalitet (implementert)
-
-> Dette er en fungerende applikasjon, ikke et oppstarts-skjelett.
+## Hva som er implementert
 
 ### Elevfunksjoner
 - Wiki med matematikkinnhold (Markdown + KaTeX)
-- Chat med streaming og RAG-basert kontekst
+- Chat med streaming og hybrid RAG-kontekst
 - Flashcards med SM-2 spaced repetition
 - Fremgangsvisning på kompetansemål
-- Øvingsprøver og oppgavesjekk (selvrapportering, auto-check, bildeanalyse)
+- Øvingsprøver og oppgavebesvarelse med tekst/bilde
 
-### Lærer-/adminfunksjoner
-- Klasseoversikt og elevdetaljer
-- Prøvegenerering og PDF-eksport
-- Opplasting av besvarelser med AI-assistert analyse
-- Innholdsreview med statusflyt (draft/flagged/reviewed/published)
-- Brukeradministrasjon med roller og audit-orientert flyt
+### Lærer- og adminfunksjoner
+- Klasseoversikt, heatmap og elevdetaljer
+- Prøvegenerering og PDF-flyt
+- AI-assistert retting/feilanalyse med overstyring
+- Innholdsreview med statusflyt
+- Brukeradministrasjon og audit-orienterte handlinger
 
-### Kvalitet og drift
-- Rollebasert tilgangskontroll
-- RLS i Supabase
-- E2E- og enhetstester (Playwright/Vitest)
-- Sentry + Vercel Analytics
-- Dokumentasjon for sikkerhet, personvern, observability og testing
+## Arkitekturvalg og begrunnelse
 
----
+| Valg | Begrunnelse | Trade-off |
+| --- | --- | --- |
+| Modulær monolitt (ikke mikroservices) | Rask iterasjon og enklere drift i tidlig fase | Mindre isolasjon enn tjenestedelt arkitektur |
+| Supabase (Postgres/Auth/Storage/pgvector) | Felles dataplattform med lav operasjonell friksjon | Sterkere plattformkobling |
+| Hybrid RAG (vektor + FTS + rank fusion) | Mer robuste svar i mattefaglig domene | Øker kompleksitet i retrieval-laget |
+| AI som beslutningsstøtte, ikke autonom beslutning | Bevarer faglig ansvar hos lærer | Mindre automatiseringsgrad |
+| Role-first ruting i App Router | Tydelige grenser mellom elev/lærer/admin | Mer eksplisitt policy-arbeid i kode |
+| Defense in depth (app + DB) | Reduserer risiko for feilkonfigurasjon i ett lag | Flere steder å vedlikeholde sikkerhetsregler |
 
-## Teknologistakk
+Se `docs/architecture.md` og `DECISIONS.md` for detaljert beslutningsgrunnlag.
 
-- **Frontend:** Next.js (App Router), React, TypeScript, Tailwind, shadcn/ui
-- **Backend/BaaS:** Supabase (Postgres, Auth, Storage, pgvector)
-- **AI-lag:** AI SDK + modeller for chat, retrieval, analyse og innholdsflyt
-- **Math UX:** KaTeX, Mafs, GeoGebra-embed, Pyodide
-- **Testing:** Vitest + Playwright
-- **Observability:** Sentry, Vercel Analytics
+## Sikkerhet og personvern
 
-Se også: [`docs/architecture.md`](docs/architecture.md)
+- RLS i Supabase på bruker- og elevnære data
+- API-auth guards på beskyttede endpoints
+- CSP/CORS/security headers i app-konfig
+- Rate limiting på sentrale API-flyter
+- Personverndokumentasjon og DPIA/GDPR-sjekkpunkter i repo
 
----
+Relevante dokumenter:
+- `docs/security-checklist.md`
+- `docs/gdpr-checklist.md`
+- `docs/dpia.md`
+- `docs/dpa-log.md`
 
-## Relevans for KI-utvikling i sikkerhetskritisk miljø
+## Kvalitet og drift
 
-Prosjektet demonstrerer arbeidsmåter som er overførbare til miljøer med høye krav til kvalitet og kontroll:
+CI (`.github/workflows/ci.yml`) kjører:
+- typecheck
+- lint
+- Vitest
+- Playwright-regresjon
 
-- **Datadisiplin:** tydelig modellering av domeneobjekter og tilgangsnivå
-- **Tilgangsstyring:** rollebasert struktur i applikasjon + RLS i datalag
-- **Sporbarhet:** dokumenterte flyter, testoppsett og operasjonell logging
-- **Kontrollert AI-bruk:** AI som beslutningsstøtte, ikke uverifisert autonom beslutningstaker
-- **Robusthet:** validering, feilhåndtering og testbarhet som standard
-- **Prompt-sikkerhet:** modellinteraksjoner designes med validering og begrenset tilgang for å redusere risiko for manipulert input (prompt injection)
-
----
-
-## Arkitektur i én setning
-
-YpsiMath bruker en role-first Next.js-arkitektur over Supabase med hybrid RAG (vektor + fulltekst + rank-fusjon), der elev- og lærerfunksjoner er separert i tydelige domener med felles sikkerhets- og datamodell.
-
----
+I tillegg:
+- Lighthouse CI på PR (`.github/workflows/lighthouse-ci.yml`)
+- Sentry + Vercel Analytics (se `docs/observability.md`)
+- Nattlig Manim-rendering for videoinnhold (`.github/workflows/manim-render.yml`)
 
 ## Lokal kjøring
 
-### 1) Installer avhengigheter
+Forutsetninger:
+- Node.js 22 (samme som CI)
+- pnpm
+
+Installer avhengigheter:
 
 ```bash
 pnpm install
 ```
 
-### 2) Konfigurer miljøvariabler
+Sett opp miljøvariabler:
 
 ```bash
 cp .env.local.example .env.local
 ```
 
-Fyll inn nødvendige nøkler (Supabase, AI-provider(e), observability).
-
-### 3) Start applikasjonen
+Start appen:
 
 ```bash
 pnpm dev
 ```
 
-Åpne: http://localhost:3000
-
----
-
-## Tester
+## Verifikasjon lokalt
 
 ```bash
-# Typecheck
-pnpm -s tsc --noEmit
-
-# Unit/integration
+pnpm tsc --noEmit
+pnpm eslint .
 pnpm vitest run
-
-# End-to-end
 pnpm test:e2e
 ```
 
----
+Merk: E2E krever seedet testdata og riktig miljøoppsett.
+Se `docs/testing-guide.md`.
 
 ## Struktur (hurtigoversikt)
 
@@ -133,39 +115,42 @@ src/
     (teacher)/
     (admin)/
     api/
-  components/
   lib/
     rag/
+    ai/
     generation/
-    supabase/
     schemas/
 
 docs/
   architecture.md
   testing-guide.md
   observability.md
-  gdpr-checklist.md
   security-checklist.md
+  gdpr-checklist.md
+  LAUNCH.md
 ```
 
----
+## Dokumentert modenhet
 
-## Videre arbeid
+- Krav og omfang: `PRD.md`
+- Taskdekomponering: `TASKS.md`
+- Løpende status: `STATUS.md`
+- Arkitekturbeslutninger: `DECISIONS.md`
+- Launch-sjekkliste: `docs/LAUNCH.md`
 
-- Feide/SSO-integrasjon
-- Videre fagdekning (R2/1T/1P/2P)
-- Videreutviklet kost-/modellrouting i AI-laget
-- Utvidet måling av læringseffekt
+## Relevans for KI-utviklerrolle
 
----
+Prosjektet demonstrerer praktisk erfaring med:
+- LLM-er og KI-agenter i reelle brukerflyter
+- Programvareutvikling med test, CI og observability
+- Container-/driftsnær tenkning rundt AI-systemer
+- Sikkerhets- og personvernforankret systemdesign
+- Strukturert beslutningslogg og sporbar leveranse
 
 ## Authorship
 
 Developed and maintained by Aleksander Trovum Seland.
-Built using OpenClaw as development environment and workflow orchestration tool.
-
----
 
 ## Lisens
 
-Legg inn ønsket lisens (f.eks. MIT) før ekstern gjenbruk.
+Legg til valgt lisens ved ekstern gjenbruk (for eksempel MIT).
